@@ -173,7 +173,7 @@ html.portrait #rotWarn{display:flex;position:fixed;inset:0;z-index:9999;backgrou
  function fin(){if(done)return;done=true;var b=document.getElementById('boot');if(b){b.classList.add('done');setTimeout(function(){b.remove()},700)}}
  setTimeout(fin,40000);
  function waitFor(k,t){return new Promise(function(res){var t0=Date.now();(function chk(){if(window[k])return res(window[k]);if(Date.now()-t0>t)return res(null);setTimeout(chk,100)})()})}
- async function run(){bar=document.querySelector('#bootBar i');for(var i=0;i<order.length;i++){var m=await waitFor(order[i],20000);try{if(m&&m.preload)await m.preload()}catch(e){console.warn('preload',e)}bar.style.width=Math.round((i+1)/order.length*100)+'%';await new Promise(function(r){setTimeout(r,30)})}
+ async function run(){bar=document.querySelector('#bootBar i');for(var i=0;i<order.length;i++){var m=await waitFor(order[i],20000);var tp=performance.now();try{if(m&&m.preload)await m.preload()}catch(e){console.warn('preload',e)}console.log('[boot]',order[i],Math.round(performance.now()-tp)+'ms','at',Math.round(performance.now()));bar.style.width=Math.round((i+1)/order.length*100)+'%';await new Promise(function(r){setTimeout(r,30)})}
   setTimeout(fin,250)}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
@@ -933,7 +933,7 @@ function dressTroll(o,side){const team=side>0?GREEN:RED;const body=bodyOf(o);bod
     for(let i=0;i<14;i++){const a=i*2.4,yy=0.4+(i%5)*0.07;const r=0.05+(yy-0.28)/0.55*0.07;const sp=new THREE.Mesh(new THREE.ConeGeometry(0.018,0.07,5),spikeM);sp.position.set(Math.cos(a)*r,yy,Math.sin(a)*r);sp.lookAt(Math.cos(a)*r*3,yy,Math.sin(a)*r*3);sp.rotateX(Math.PI/2);c.add(sp)}
     c.traverse(m=>{if(m.isMesh)m.castShadow=true});c.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,ax,z));c.position.copy(hp).lerp(mp,0.5);o.add(c);o.getObjectByName('hand_r').attach(c)}
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.42,0.55,32),new THREE.MeshBasicMaterial({color:side>0?0x2bd47a:0xff4058,transparent:true,opacity:0.7,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.04;o.add(ring)}
-async function build(){const G=window.__GLB;if(!G){$('wMsg').textContent='Model verisi bulunamadı';return}const an=await parse(G.anims);CLIPS=an.animations;CORR=G.corr||{};
+async function build(){const G=window.__GLB;if(!G){$('wMsg').textContent='Model verisi bulunamadı';return}const an=await (window.__ANP||(window.__ANP=parse(G.anims)));CLIPS=an.animations;CORR=G.corr||{};
   const hs=await Promise.all([0,1,2,3].map(()=>parse(G.hero)));
   {const pr=hs[0].scene.getObjectByName('pelvis').position,U=[0,0.0501,0.9167];for(const c of CLIPS){const t=c.tracks.find(t=>t.name==='pelvis.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]+=pr.x-U[0];t.values[i+1]+=pr.y-U[1];t.values[i+2]+=pr.z-U[2]}}}
   let k=0;for(const side of [1,-1])for(const tr of [false,true]){const o=hs[k++].scene;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false}});if(tr)dressTroll(o,side);else dressSoldier(o,side,false);TPL[side+(tr?'t':'i')]=o}
@@ -1002,7 +1002,8 @@ function label(x,y,z,text,color){const d=document.createElement('div');d.classNa
 // efektler: kıvılcım, toz, patlama, mancınık taşı
 const FX=[];function spr(map,col,add=true){return new THREE.Sprite(new THREE.SpriteMaterial({map,color:col,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:!add}))}
 function clang(p){for(let i=0;i<5;i++){const s=spr(SPARK,0xffe6a0);s.position.copy(p);s.scale.setScalar(rnd(0.05,0.12));s.userData.v=new THREE.Vector3(rnd(-2,2),rnd(0.5,2.5),rnd(-2,2));S.add(s);FX.push({o:s,t:0,life:0.35,k:'spark'})}}
-function boom(x,z,col){const y=groundH(x,z);const L=new THREE.PointLight(col,80,26,1.6);L.position.set(x,y+3,z);S.add(L);FX.push({l:L,t:0,life:0.7,k:'light',i0:80});
+const BML=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffffff,0,26,1.6);S.add(l);return l});let bmI=0;
+function boom(x,z,col){const y=groundH(x,z);const L=BML[bmI++%BML.length];L.color.set(col);L.intensity=80;L.position.set(x,y+3,z);FX.push({l:L,t:0,life:0.7,k:'light',i0:80});
   for(let i=0;i<40;i++){const s=spr(SPARK,col);s.position.set(x,y+0.5,z);s.scale.setScalar(rnd(0.4,1.2));s.userData.v=new THREE.Vector3(rnd(-8,8),rnd(3,11),rnd(-8,8));S.add(s);FX.push({o:s,t:0,life:1.2,k:'spark',g:14})}
   for(let i=0;i<12;i++){const s=spr(SMOKE,0xffffff,false);s.position.set(x+rnd(-1.5,1.5),y+rnd(0.3,1.5),z+rnd(-1.5,1.5));s.scale.setScalar(rnd(2,3.5));S.add(s);FX.push({o:s,t:0,life:3.5,k:'smoke'})}
   const sc=new THREE.Mesh(new THREE.CircleGeometry(3,24),new THREE.MeshBasicMaterial({color:0x140c06,transparent:true,opacity:0.55,depthWrite:false}));sc.rotation.x=-Math.PI/2;sc.position.set(x,y+0.05,z);S.add(sc);FX.push({o:sc,t:0,life:12,k:'decal'});shakeT=0.45}
@@ -1014,7 +1015,7 @@ function tickFx(dt){for(let i=FX.length-1;i>=0;i--){const e=FX[i];e.t+=dt;const 
   else if(e.k==='smoke'){e.o.scale.multiplyScalar(1+dt*0.35);e.o.position.y+=dt*1.2;e.o.material.opacity=0.8*(1-k)}
   else if(e.k==='light'){e.l.intensity=e.i0*(1-k)}else if(e.k==='decal'){e.o.material.opacity=0.55*Math.min(1,(1-k)*3)}
   else if(e.k==='proj'){const p=e.a.clone().lerp(e.b,Math.min(1,k));p.y+=Math.sin(Math.min(1,k)*Math.PI)*22;e.o.position.copy(p);e.o.rotation.x+=dt*5;if(Math.random()<0.6){const s=spr(SPARK,0xff8a30);s.position.copy(p);s.scale.setScalar(0.9);s.userData.v=new THREE.Vector3(rnd(-0.5,0.5),rnd(0,1),rnd(-0.5,0.5));S.add(s);FX.push({o:s,t:0,life:0.4,k:'spark',g:0})}if(k>=1)e.cb&&e.cb()}
-  if(k>=1){if(e.o){S.remove(e.o);if(e.k!=='proj')e.o.material.dispose()}if(e.l)S.remove(e.l);FX.splice(i,1)}}}
+  if(k>=1){if(e.o){S.remove(e.o);if(e.k!=='proj')e.o.material.dispose()}if(e.l){if(BML.includes(e.l))e.l.intensity=0;else S.remove(e.l)}FX.splice(i,1)}}}
 
 window.__warTrade=(sell,v)=>{if(!isOn()||!ready)return;secVol+=v;if(v>=((window.__WAR&&window.__WAR.big)||250000)){spawn(sell?-1:1,true,v);return}if(sell)acc.s+=v;else acc.b+=v;if(v>=unitVal){spawn(sell?-1:1,false,v);if(sell)acc.s-=v;else acc.b-=v;if(sell)acc.s=Math.max(0,acc.s);else acc.b=Math.max(0,acc.b)}};
 window.__warLiq=(longLiq,v)=>{if(!isOn()||!ready)return;const side=longLiq?1:-1;// side: kaybeden taraf
@@ -1215,7 +1216,7 @@ function play(f,n,fade=0.08,ts=1){const a=f.A[n];if(!a)return null;const p=f.A[f
 function stance(f,fade=0.18){if(f.dead)return;const a=play(f,'Punch_Enter',fade);if(a){a.time=a.getClip().duration-0.01;a.paused=true}f.state='stance'}
 let CORR={};
 function liftOf(f){let sw=0,sl=0;for(const n in f.A){const a=f.A[n];const w=a.getEffectiveWeight();if(w<0.001||!a.enabled)continue;const c=CORR[n];if(!c)continue;const k=Math.min(c.length-1,Math.max(0,a.time*15));const i=k|0,fr=k-i;const v=(c[i]+((c[i+1]??c[i])-c[i])*fr)/1000;sw+=w;sl+=w*v}return sw?sl/sw:0}
-async function build(){const G=window.__GLB;const [an,h1,h2]=await Promise.all([parse(G.anims),parse(G.hero),parse(G.hero)]);CLIPS=an.animations;CORR=G.corr||{};
+async function build(){const G=window.__GLB;const [an,h1,h2]=await Promise.all([(window.__ANP||(window.__ANP=parse(G.anims))),parse(G.hero),parse(G.hero)]);CLIPS=an.animations;CORR=G.corr||{};
   {const pr=h1.scene.getObjectByName('pelvis').position,U=[0,0.0501,0.9167];for(const c of CLIPS){const t=c.tracks.find(t=>t.name==='pelvis.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]+=pr.x-U[0];t.values[i+1]+=pr.y-U[1];t.values[i+2]+=pr.z-U[2]}}}
   F={B:fighter(h1,-1,GREEN),S:fighter(h2,1,RED)};stance(F.B,0);stance(F.S,0);ready=true;$('fMsg').textContent='';newRound(true)}
 
@@ -1224,7 +1225,8 @@ let ready=false,acc={b:0,s:0,big:0,bigSide:0,bigV:0},ema=0,hp={B:100,S:100},comb
 let slow=1,slowT=0;const PEND=[];
 const SPARK=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,235,1)');r.addColorStop(.3,'rgba(255,210,120,.9)');r.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 const FX=[],POP=[];
-function spark(x,y,z,col,n=24,pow=1){const grp=new THREE.Group();grp.position.set(x,y,z);const L=new THREE.PointLight(col,4*pow,4,1.6);grp.add(L);const parts=[];
+const SPL=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,4,1.6);S.add(l);return l});let spI=0;
+function spark(x,y,z,col,n=24,pow=1){const grp=new THREE.Group();grp.position.set(x,y,z);const L=SPL[spI++%SPL.length];L.color.set(col);L.intensity=4*pow;L.position.set(x,y,z);const parts=[];
   const ringM=new THREE.Mesh(new THREE.RingGeometry(0.05,0.09,32),new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));ringM.lookAt(cam.position);grp.add(ringM);
   for(let i=0;i<n;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SPARK,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar((0.04+Math.random()*0.1)*pow);
     sp.userData.v=new THREE.Vector3((Math.random()-.5)*3.2*pow,(Math.random()-.3)*3.2*pow,(Math.random()-.5)*1.6);grp.add(sp);parts.push(sp)}S.add(grp);FX.push({grp,L,parts,ringM,t:0,pow})}
@@ -1579,7 +1581,7 @@ function mergeStatic(){S.updateMatrixWorld(true);const groups=new Map(),drop=[];
     for(const o of list){o.parent.remove(o)}}
   S.traverse(o=>{if(!o.isLight&&!o.isSkinnedMesh&&o.parent===S&&o.isGroup&&o.children.length===0)drop.push(o)});drop.forEach(o=>S.remove(o));
   console.log('west merge',before,'->',after)}
-async function build(){mergeStatic();const G=window.__GLB;const an=await parse(G.anims);CLIPS=an.animations;CORR=G.corr||{};
+async function build(){mergeStatic();const G=window.__GLB;const an=await (window.__ANP||(window.__ANP=parse(G.anims)));CLIPS=an.animations;CORR=G.corr||{};
   const hs=await Promise.all([0,1,2,3,4,5].map(()=>parse(G.hero)));
   {const pr=hs[0].scene.getObjectByName('pelvis').position,U=[0,0.0501,0.9167];for(const c of CLIPS){const t=c.tracks.find(t=>t.name==='pelvis.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]+=pr.x-U[0];t.values[i+1]+=pr.y-U[1];t.values[i+2]+=pr.z-U[2]}}}
   COW_POS.y=groundH(COW_POS.x,COW_POS.z);CB=makeChar(hs[0],'cowboy',COW_POS,yawTo(COW_POS,FIRE));CB.cover=true;play(CB,'Crouch_Idle_Loop',0);
@@ -1757,7 +1759,7 @@ function dress(o,kind){const cloth=mat({vertexColors:true,roughness:0.9,side:THR
   shell(o,{y0:-0.1,y1:0.1,inf:()=>0.012,color:()=>0x6a4224,material:mat({vertexColors:true,roughness:0.8})});
   const h=headTop(o);const hair=new THREE.Mesh(new THREE.SphereGeometry(0.118,14,8,0,Math.PI*2,0,Math.PI*0.5),mat({color:[0x2a1a10,0x4a2e18,0x1a1410,0x6a5a4a][kind],roughness:0.9}));hair.scale.set(1,0.9,1.12);hair.position.set(h.cx,h.top-0.085,h.cz-0.01);o.add(hair);o.updateMatrixWorld(true);o.getObjectByName('Head').attach(hair)}
 const TPL=[];
-async function build(){const G=window.__GLB;const an=await parse(G.anims);CLIPS=an.animations;CORR=G.corr||{};const hs=await Promise.all([0,1,2,3].map(()=>parse(G.hero)));
+async function build(){const G=window.__GLB;const an=await (window.__ANP||(window.__ANP=parse(G.anims)));CLIPS=an.animations;CORR=G.corr||{};const hs=await Promise.all([0,1,2,3].map(()=>parse(G.hero)));
   const pr=hs[0].scene.getObjectByName('pelvis').position,U=[0,0.0501,0.9167];for(const c of CLIPS){const t=c.tracks.find(t=>t.name==='pelvis.position');if(t)for(let i=0;i<t.values.length;i+=3){t.values[i]+=pr.x-U[0];t.values[i+1]+=pr.y-U[1];t.values[i+2]+=pr.z-U[2]}}
   hs.forEach((h,i)=>{h.scene.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});dress(h.scene,i);TPL.push(h.scene)});
   // heykel: taş renkli bir figür fıskiyenin ortasında
