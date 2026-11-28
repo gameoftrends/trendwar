@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded',function(){var s=document.getElemen
  upd();addEventListener('orientationchange',function(){setTimeout(upd,60)});if(screen.orientation)screen.orientation.addEventListener('change',upd);
 })();
 </script>
-<title>Trend Sinyal Aracı</title>
+<title>TrendWar</title>
 <style>
 /* VOICE: profesyonel emir akışı terminali. IDEA: tek tam ekran grafik, her şey üstünde. TYPE: sistem fontu, tabular rakamlar. LAYOUT: ince üst şerit, tam ekran tuval, köşede sinyal kutusu, sağda açılır detay çekmecesi. */
 :root{--bg:#0b0e13;--pan:#151a21;--line:#262d37;--ink:#e6e9ee;--mut:#8b94a3;--up:#1fbf75;--dn:#f0465a;--wait:#f0b429}
@@ -50,7 +50,7 @@ header{display:flex;gap:5px;align-items:center;padding:5px 8px;border-bottom:1px
 #games{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}#games button.on{background:rgba(247,181,41,.16);border-color:#f7b529;color:#ffd977}
 @media (min-width:1000px){#games{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 #ivSel{min-width:58px}
-body.scale #hud{display:none}
+#hud,#bLayers{display:none!important}
 select,button,input{font:inherit;font-size:13px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 7px;min-height:30px;flex:none}
 button{cursor:pointer}button.on{border-color:var(--wait);color:var(--wait)}
 .sep{width:1px;height:20px;background:var(--line);flex:none}
@@ -729,13 +729,13 @@ function renderTrays(){if(!scaleOn||!SD)return;const {d,rr,mx,tot}=SD,sh=x=>tot?
   $('sTrayL').innerHTML=traySVG('L',{...d,rows:rr.rows},mx,sh(d.s),d.s>d.b*1.04,rr.step);$('sTrayR').innerHTML=traySVG('R',{...d,rows:rr.rows},mx,sh(d.b),d.b>d.s*1.04,rr.step)}
 $('sDial').innerHTML=dialSVG();
 $('sWin').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){sWin=b.dataset.w;try{localStorage.setItem('tsa_sw',sWin)}catch(x){}renderScale();renderTrays()}});
-function setView(v){scaleOn=v==='scale';warOn=v==='war';fightOn=v==='fight';westOn=v==='west';document.body.classList.toggle('west',westOn);$('bWest').classList.toggle('on',westOn);document.body.classList.toggle('scale',scaleOn);document.body.classList.toggle('war',warOn);document.body.classList.toggle('fight',fightOn);$('bFight').classList.toggle('on',fightOn);
+function setView(v){if(v!=='war'&&v!=='fight'&&v!=='west')v='scale';scaleOn=v==='scale';warOn=v==='war';fightOn=v==='fight';westOn=v==='west';document.body.classList.toggle('west',westOn);$('bWest').classList.toggle('on',westOn);document.body.classList.toggle('scale',scaleOn);document.body.classList.toggle('war',warOn);document.body.classList.toggle('fight',fightOn);$('bFight').classList.toggle('on',fightOn);
   $('bScale').classList.toggle('on',scaleOn);$('bWar').classList.toggle('on',warOn);
   const sm=v!=='chart';$('hud').classList.toggle('small',sm);$('hudMin').textContent=sm?'+':'–';try{localStorage.setItem('tsa_view',v)}catch(x){}
   if(scaleOn){renderScale();renderTrays();if(window.__rome3d)window.__rome3d.start()}else if(warOn)warStart();else if(fightOn){renderWarHud();if(window.__fight3d)window.__fight3d.start();else $('fMsg').textContent='3D motor yükleniyor… (internet gerekli: three.js)'}else if(westOn){renderWarHud();if(window.__west3d)window.__west3d.start();else $('wwMsg').textContent='3D motor yükleniyor… (internet gerekli: three.js)'}else resize()}
 $('bScale').onclick=()=>setView(scaleOn?'chart':'scale');$('bWar').onclick=()=>setView(warOn?'chart':'war');$('bFight').onclick=()=>setView(fightOn?'chart':'fight');$('bWest').onclick=()=>setView(westOn?'chart':'west');
 setInterval(()=>{renderScale();renderTrays()},500);animScale();
-try{const w0=localStorage.getItem('tsa_sw');if(SW.some(x=>x[0]===w0))sWin=w0;const v0=localStorage.getItem('tsa_view');if(v0==='scale'||v0==='war'||v0==='fight'||v0==='west')setTimeout(()=>setView(v0),0)}catch(e){}
+try{const w0=localStorage.getItem('tsa_sw');if(SW.some(x=>x[0]===w0))sWin=w0;const v0=localStorage.getItem('tsa_view');setTimeout(()=>setView((v0==='war'||v0==='fight'||v0==='west')?v0:'scale'),0)}catch(e){setTimeout(()=>setView('scale'),0)}
 renderIvs();resize();loop();loadAll();
 }
 </script>
