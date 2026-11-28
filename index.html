@@ -154,6 +154,8 @@ p.note{color:var(--mut);font-size:11.5px;margin:8px 0}
 .eq{position:relative;height:130px;margin:8px 0}.eq canvas{position:absolute;inset:0;width:100%;height:100%}
 @media(max-width:600px){.big{font-size:20px}.hud{max-width:calc(100% - 16px)}.ctrl{right:58px;bottom:26%}}
 @media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+#scaleV{justify-content:flex-start}#scaleV>#sWin{margin-top:auto}#scaleV>#sNote{margin-bottom:auto}
+html.mob #scaleV{gap:4px;padding-top:6px;padding-bottom:6px}html.mob #scaleV svg{max-height:max(160px,calc(100dvh - 250px))}html.mob #sNote{display:none}html.mob #scaleV>#sHist{margin-bottom:auto}
 #rotWarn{display:none}
 html.portrait #rotWarn{display:flex;position:fixed;inset:0;z-index:9999;background:#0b0e13;color:#e6e9ee;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:30px}
 #rotWarn svg{width:92px;height:92px;animation:rotP 2.2s ease-in-out infinite}
