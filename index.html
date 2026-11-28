@@ -156,6 +156,7 @@ p.note{color:var(--mut);font-size:11.5px;margin:8px 0}
 @media(prefers-reduced-motion:reduce){#drawer{transition:none}}
 #scaleV{justify-content:flex-start}#scaleV>#sWin{margin-top:auto}#scaleV>#sNote{margin-bottom:auto}
 html.mob #scaleV{gap:4px;padding-top:6px;padding-bottom:6px}html.mob #scaleV svg{max-height:max(160px,calc(100dvh - 250px))}html.mob #sNote{display:none}html.mob #scaleV>#sHist{margin-bottom:auto}
+html,button,select{touch-action:manipulation}
 #rotWarn{display:none}
 html.portrait #rotWarn{display:flex;position:fixed;inset:0;z-index:9999;background:#0b0e13;color:#e6e9ee;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:30px}
 #rotWarn svg{width:92px;height:92px;animation:rotP 2.2s ease-in-out infinite}
@@ -1233,7 +1234,8 @@ function spark(x,y,z,col,n=24,pow=1){const grp=new THREE.Group();grp.position.se
   for(let i=0;i<n;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SPARK,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar((0.04+Math.random()*0.1)*pow);
     sp.userData.v=new THREE.Vector3((Math.random()-.5)*3.2*pow,(Math.random()-.3)*3.2*pow,(Math.random()-.5)*1.6);grp.add(sp);parts.push(sp)}S.add(grp);FX.push({grp,L,parts,ringM,t:0,pow})}
 function pop(text,sub,x,y,col,big){y+=0.2*Math.min(3,POP.filter(q=>q.t<1.1).length);const d=document.createElement('div');d.className='fpop'+(big?' big':'');d.style.color=col;d.innerHTML=`<b>${text}</b>${sub?`<span>${sub}</span>`:''}`;$('fPops').appendChild(d);POP.push({d,p:new THREE.Vector3(x,y,0),t:0})}
-function banner(t,sub,col){const b=$('fBanner');b.innerHTML=`<b style="color:${col||'#fff'}">${t}</b>${sub?`<span>${sub}</span>`:''}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
+$('fBanner').addEventListener('animationend',e=>e.currentTarget.classList.remove('show'));
+function banner(t,sub,col){if(!isOn())return;const b=$('fBanner');b.innerHTML=`<b style="color:${col||'#fff'}">${t}</b>${sub?`<span>${sub}</span>`:''}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 function hud(){$('fHpB').style.width=Math.max(0,hp.B)+'%';$('fHpS').style.width=Math.max(0,hp.S)+'%';$('fRound').textContent='MAÇ '+round+' · SKOR '+wins.B+'-'+wins.S;
   $('fWinsB').textContent='NAKAVT: '+kd.B;$('fWinsS').textContent='NAKAVT: '+kd.S;
   const ST=window.__ST;if(ST&&ST.px)$('fPx').textContent=ST.px.toLocaleString((window.__LOC||'tr-TR'),{maximumFractionDigits:1});
@@ -1562,7 +1564,8 @@ function tickFx(dt){for(let i=FX.length-1;i>=0;i--){const e=FX[i];e.t+=dt;const 
     else if(e.k==='dust'){e.o.scale.multiplyScalar(1+dt*1.6);e.o.position.y+=dt*0.25;e.o.material.opacity=0.7*(1-k)}
     if(k>=1){if(e.o){S.remove(e.o);e.o.geometry&&e.o.geometry!==undefined&&e.o.isMesh&&e.o.geometry.dispose();e.o.material.dispose()}FX.splice(i,1)}}}
 const POP=[];function pop(text,sub,p,col,big){const d=document.createElement('div');d.className='fpop'+(big?' big':'');d.style.color=col;d.innerHTML=`<b>${text}</b>${sub?`<span>${sub}</span>`:''}`;$('wwPops').appendChild(d);POP.push({d,p:p.clone(),t:0})}
-function banner(t,sub,col){const b=$('wwBanner');b.innerHTML=`<b style="color:${col||'#fff'}">${t}</b>${sub?`<span>${sub}</span>`:''}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
+$('wwBanner').addEventListener('animationend',e=>e.currentTarget.classList.remove('show'));
+function banner(t,sub,col){if(!isOn())return;const b=$('wwBanner');b.innerHTML=`<b style="color:${col||'#fff'}">${t}</b>${sub?`<span>${sub}</span>`:''}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 
 // ---------- oyun mantığı ----------
 let ready=false,CB=null,BAND=[],acc={b:0,s:0,bigB:0,bigS:0},ema=0,shake=0,lastEval=0,kills=0,wounds=0,downs=0,coverT=0;
