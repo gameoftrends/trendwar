@@ -52,8 +52,11 @@ details li{margin:4px 0}
 
 <div class="top">
   <select id="sym"><option value="BTCUSDT">BTC</option><option value="ETHUSDT">ETH</option></select>
-  <select id="tf"><option value="1d">1 gün</option><option value="4h">4 saat</option><option value="1h">1 saat</option></select>
+  <select id="tf"><option value="1d">1 gün</option><option value="4h">4 saat</option><option value="1h">1 saat</option><option value="15m">15 dk</option></select>
   <button class="go" id="go">TEST</button>
+</div>
+<div class="top" style="position:static;padding-top:0">
+  <select id="fam"><option value="ict">ICT · FVG / IFVG / Likidite</option><option value="klasik">Klasik (trend, RSI…)</option></select>
 </div>
 
 <div class="card">
@@ -81,6 +84,7 @@ details li{margin:4px 0}
 <li><b>t &gt; 3:</b> Sonuç istatistik olarak anlamlı mı? (t ≈ Sharpe × √yıl)</li>
 <li><b>DSR ≥ 0,95:</b> Bugüne kadar denenen tüm fikirler (N) hesaba katılınca, sonucun "en şanslı değersiz strateji" olmama ihtimali %95 üstü mü?</li>
 </ol>
+<p><b>ICT kuralları:</b> FVG = 3 mumluk fiyat boşluğu (en az 0,3 ATR). <i>FVG geri test</i>: fiyat boşluğa döner, dışına kapanmazsa boşluk yönünde girilir. <i>IFVG</i>: boşluğun tersine kapanış olursa ters yönde girilir. <i>Likidite süpürme</i>: son 20/50 mumun dibi/tepesi kırılır, 10 mum içinde ters yönde FVG oluşursa girilir. Stop boşluğun/süpürmenin ucu, hedef 2R veya 3R, en fazla 48 mum. <i>Seans</i>: yalnızca Londra ve New York açılış saatlerinde (UTC 07-10, 12-15) girilir; sadece 1 saat ve 15 dk'da çalışır.</p>
 <p>Kripto 7/24 açık olduğu için yıllıklandırma 365 gün ile yapılır. Aynı fikri tekrar test etmek N'yi artırmaz; yeni coin/periyot denemek artırır. Al bunu yatırım tavsiyesi olarak değil, eleme aracı olarak kullan.</p>
 </details>
 </div>
@@ -117,6 +121,71 @@ function rsi(x,n){const o=new Array(x.length).fill(NaN);let g=0,l=0;for(let i=1;
 
 // ---------- strateji aileleri: her biri bir "deneme" ----------
 // sinyal: +1 long, 0 nakit, -1 short — mumun KAPANIŞINDA belirlenir
+function atr(b,n){const o=new Array(b.c.length).fill(NaN);let s=0;for(let i=1;i<b.c.length;i++){const tr=Math.max(b.h[i]-b.l[i],Math.abs(b.h[i]-b.c[i-1]),Math.abs(b.l[i]-b.c[i-1]));if(i<=n){s+=tr;if(i===n)o[i]=s/n;}else{o[i]=(o[i-1]*(n-1)+tr)/n;}}return o;}
+// FVG: 3 mumluk boşluk. Boğa: l[i] > h[i-2]  · Ayı: h[i] < l[i-2]  · boşluk ≥ 0,3 ATR (displacement)
+function fvgAt(b,i,A){
+  if(i<2||isNaN(A[i]))return null;
+  if(b.l[i]>b.h[i-2]&&b.l[i]-b.h[i-2]>=0.3*A[i])return{d:1,bot:b.h[i-2],top:b.l[i],at:i};
+  if(b.h[i]<b.l[i-2]&&b.l[i-2]-b.h[i]>=0.3*A[i])return{d:-1,bot:b.h[i],top:b.l[i-2],at:i};
+  return null;
+}
+const KZ=new Set([7,8,9,12,13,14]); // Londra + New York açılış saatleri (UTC)
+const inKZ=t=>KZ.has(new Date(t).getUTCHours());
+// Pozisyon yöneticisi: kurulum kapanışta gelir, stop/hedef kapanışla kontrol edilir, en fazla 48 mum tutulur
+function runSetups(b,step,R,useKZ){
+  const n=b.c.length,o=new Array(n).fill(0);let p=0,stop=0,tgt=0,age=0;
+  for(let i=0;i<n;i++){
+    const cand=step(i);
+    if(p!==0){age++;const c=b.c[i];
+      if((p===1&&(c<=stop||c>=tgt))||(p===-1&&(c>=stop||c<=tgt))||age>=48)p=0;}
+    if(p===0&&cand&&(!useKZ||inKZ(b.t[i]))){
+      const risk=Math.abs(b.c[i]-cand.stop);
+      if(risk>0&&(cand.d===1?b.c[i]>cand.stop:b.c[i]<cand.stop)){p=cand.d;stop=cand.stop;tgt=b.c[i]+p*R*risk;age=0;}
+    }
+    o[i]=p;
+  }
+  return o;
+}
+// 1) FVG geri test: fiyat boşluğa geri döner ama boşluğun dışına kapanmaz → boşluk yönünde gir
+function fvgRetest(b){const A=atr(b,14);let Z=[];return i=>{let cand=null;const keep=[];
+  for(const z of Z){if(i-z.at>50)continue;
+    if(z.d===1){if(b.c[i]<z.bot)continue;if(!cand&&b.l[i]<=z.top){cand={d:1,stop:z.bot};continue;}}
+    else{if(b.c[i]>z.top)continue;if(!cand&&b.h[i]>=z.bot){cand={d:-1,stop:z.top};continue;}}
+    keep.push(z);}
+  Z=keep;const f=fvgAt(b,i,A);if(f)Z.push(f);if(Z.length>20)Z.shift();return cand;};}
+// 2) IFVG: ayı FVG'sinin üstüne kapanış → boğa (veya tersi); boşluk artık ters yönde destek/direnç
+function ifvg(b){const A=atr(b,14);let Z=[];return i=>{let cand=null;const keep=[];
+  for(const z of Z){if(i-z.at>50)continue;
+    if(z.d===-1&&b.c[i]>z.top){if(!cand)cand={d:1,stop:z.bot};continue;}
+    if(z.d===1&&b.c[i]<z.bot){if(!cand)cand={d:-1,stop:z.top};continue;}
+    keep.push(z);}
+  Z=keep;const f=fvgAt(b,i,A);if(f)Z.push(f);if(Z.length>20)Z.shift();return cand;};}
+// 3) Likidite süpürme + FVG: önceki L mumun dibi kırılır (stoplar toplanır), 10 mum içinde ters yönde FVG oluşursa gir
+function sweepFvg(L){return b=>{const A=atr(b,14);let sw=null;return i=>{
+  if(i<L+2)return null;
+  let lo=Infinity,hi=-Infinity;for(let j=i-L;j<i;j++){if(b.l[j]<lo)lo=b.l[j];if(b.h[j]>hi)hi=b.h[j];}
+  if(sw){if(i-sw.at>10)sw=null;else if(sw.d===1)sw.lvl=Math.min(sw.lvl,b.l[i]);else sw.lvl=Math.max(sw.lvl,b.h[i]);}
+  let cand=null;const f=fvgAt(b,i,A);
+  if(sw&&f&&f.d===sw.d&&f.at>sw.at){cand={d:sw.d,stop:sw.lvl};sw=null;}
+  if(b.l[i]<lo)sw={d:1,lvl:b.l[i],at:i};else if(b.h[i]>hi)sw={d:-1,lvl:b.h[i],at:i};
+  return cand;};};}
+function buildICT(tf){
+  const intraday=tf==='1h'||tf==='15m',S=[];
+  const add=(id,name,mk,R,kz)=>S.push({id:`ict_${id}_${R}R${kz?'_kz':''}`,name:`${name} ${R}R${kz?' · seans':''}`,fam:'ICT',fn:b=>runSetups(b,mk(b),R,kz)});
+  for(const R of [2,3]){
+    add('fvg','FVG geri test',fvgRetest,R,false);
+    add('ifvg','IFVG dönüş',ifvg,R,false);
+    add('sw20','Likidite süpürme 20 + FVG',sweepFvg(20),R,false);
+    add('sw50','Likidite süpürme 50 + FVG',sweepFvg(50),R,false);
+  }
+  if(intraday)for(const R of [2,3]){
+    add('fvg','FVG geri test',fvgRetest,R,true);
+    add('ifvg','IFVG dönüş',ifvg,R,true);
+    add('sw20','Likidite süpürme 20 + FVG',sweepFvg(20),R,true);
+  }
+  return S;
+}
+
 function buildStrategies(bpd){ // bpd = günlük mum sayısı
   const S=[];
   for(const days of [30,60,90,180,365]){
@@ -164,7 +233,7 @@ function backtest(b,sig,costMult){
 
 // ---------- veri ----------
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
-const MAXBARS={'1d':4000,'4h':13000,'1h':26000};
+const MAXBARS={'1d':4000,'4h':13000,'1h':26000,'15m':35000};
 async function fetchKlines(sym,tf,onProg){
   for(const host of HOSTS){
     try{
@@ -279,8 +348,8 @@ $('go').onclick=async()=>{
   try{
     const b=await fetchKlines(sym,tf,n=>$('st').textContent=`Binance verisi indiriliyor… ${n} mum`);
     if(b.c.length<500)throw new Error('Yeterli veri yok');
-    const bpd={'1d':1,'4h':6,'1h':24}[tf],bpy=365*bpd;
-    const strats=buildStrategies(bpd);
+    const bpd={'1d':1,'4h':6,'1h':24,'15m':96}[tf],bpy=365*bpd;
+    const strats=$('fam').value==='ict'?buildICT(tf):buildStrategies(bpd);
     strats.forEach(s=>triedSet.add(`${sym}|${tf}|${s.id}`));saveN(triedSet);$('nt').textContent=triedSet.size;
     $('st').textContent='Kapılar çalışıyor…';await new Promise(r=>setTimeout(r,30));
     const {res,sr0,N}=evaluate(strats,b,bpy,triedSet.size);
@@ -295,6 +364,8 @@ $('go').onclick=async()=>{
   }catch(e){$('st').textContent='Hata: '+e.message+'. İnternet bağlantını kontrol edip tekrar dene.';}
   btn.disabled=false;
 };
+function clearRes(){drawFunnel([]);$('list').innerHTML='<div class="empty">Seçim değişti — TEST\'e bas.</div>';$('refc').style.display='none';$('st').textContent='Seçim değişti — TEST\'e bas.';}
+['sym','tf','fam'].forEach(id=>$(id).onchange=clearRes);
 drawFunnel([]);
 </script>
 </body>
