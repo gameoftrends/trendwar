@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Strateji Kapıları · BTC/ETH</title>
+<style>
+:root{--bg:#0d1014;--card:#161b22;--line:#242c36;--tx:#e6edf3;--mut:#8b96a3;--ok:#3fb950;--no:#f85149;--acc:#e3b341;--bar:#2f81f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:2px 0 10px;letter-spacing:.2px}
+h1 small{color:var(--mut);font-weight:400;font-size:12px;display:block}
+.top{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:2}
+select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+select{flex:1}
+button.go{background:var(--acc);color:#1a1300;font-weight:700;border:0;flex:1.2}
+button:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.st{color:var(--mut);font-size:13px;min-height:18px;margin-bottom:10px}
+.fn{display:grid;grid-template-columns:96px 1fr 34px;gap:6px 8px;align-items:center;font-size:13px}
+.fn .b{height:16px;background:var(--line);border-radius:4px;overflow:hidden}
+.fn .b i{display:block;height:100%;background:var(--bar);border-radius:4px;transition:width .5s}
+.fn .b i.last{background:var(--ok)}
+.fn .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:10px;gap:8px;flex-wrap:wrap}
+.meta b{color:var(--tx)}
+.lnk{color:var(--acc);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
+.row{border-top:1px solid var(--line);padding:10px 0}
+.row:first-child{border-top:0}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rh .nm{font-weight:600;font-size:14px}
+.tag{font-size:12px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.tag.no{background:#3a1416;color:#ffa198}
+.tag.ok{background:#12301b;color:#7ee787}
+.dots{font-size:11px;letter-spacing:2px;margin-top:3px}
+.det{display:none;margin-top:8px;font-size:13px}
+.row.open .det{display:block}
+.g{display:grid;grid-template-columns:18px 1fr auto;gap:4px 6px;padding:3px 0;color:var(--mut)}
+.g .v{color:var(--tx);font-variant-numeric:tabular-nums}
+.g.skip{opacity:.4}
+canvas{width:100%;height:70px;display:block;margin:6px 0 2px}
+.ref{font-size:13px;color:var(--mut)}
+.ref b{color:var(--tx)}
+details{font-size:13px;color:var(--mut)}
+details summary{color:var(--tx);font-weight:600;cursor:pointer}
+details li{margin:4px 0}
+.empty{color:var(--mut);font-size:13px;text-align:center;padding:8px}
+</style>
+</head>
+<body>
+<h1>Strateji Kapıları<small>Her fikir 7 kapıdan geçer. Çoğu elenir — bu normal.</small></h1>
+
+<div class="top">
+  <select id="sym"><option value="BTCUSDT">BTC</option><option value="ETHUSDT">ETH</option></select>
+  <select id="tf"><option value="1d">1 gün</option><option value="4h">4 saat</option><option value="1h">1 saat</option></select>
+  <button class="go" id="go">TEST</button>
+</div>
+
+<div class="card">
+  <div class="st" id="st">Coin ve periyot seç, TEST'e bas.</div>
+  <div class="fn" id="fn"></div>
+  <div class="meta">
+    <span>Bu cihazdaki toplam deneme N = <b id="nt">0</b></span>
+    <button class="lnk" id="rst">N'yi sıfırla</button>
+  </div>
+</div>
+
+<div class="card" id="refc" style="display:none"><div class="ref" id="ref"></div></div>
+
+<div class="card"><div id="list"><div class="empty">Sonuçlar burada çıkacak.</div></div></div>
+
+<div class="card">
+<details>
+<summary>Kapılar ne demek?</summary>
+<ol>
+<li><b>Geleceği görme yok:</b> Strateji, sonraki mumları bilmeden aynı kararı veriyor mu? Veri kesilerek kontrol edilir.</li>
+<li><b>Yeterli işlem:</b> En az 100 giriş. Az işlemle çıkan sonuç şanstır.</li>
+<li><b>Maliyet ×2:</b> Komisyon + kayma iki katına çıkarılır (işlem başı %0,3). İlk %70'lik veride hâlâ kârda mı?</li>
+<li><b>Görülmemiş veri:</b> Son %30'luk dönemde yıllık Sharpe ≥ 0,5 mi?</li>
+<li><b>6 pencere:</b> Tüm dönem 6 parçaya bölünür, en az 5'inde kârlı mı?</li>
+<li><b>t &gt; 3:</b> Sonuç istatistik olarak anlamlı mı? (t ≈ Sharpe × √yıl)</li>
+<li><b>DSR ≥ 0,95:</b> Bugüne kadar denenen tüm fikirler (N) hesaba katılınca, sonucun "en şanslı değersiz strateji" olmama ihtimali %95 üstü mü?</li>
+</ol>
+<p>Kripto 7/24 açık olduğu için yıllıklandırma 365 gün ile yapılır. Aynı fikri tekrar test etmek N'yi artırmaz; yeni coin/periyot denemek artırır. Al bunu yatırım tavsiyesi olarak değil, eleme aracı olarak kullan.</p>
+</details>
+</div>
+
+<script>
+"use strict";
+// ---------- istatistik yardımcıları ----------
+const EG=0.5772156649;
+function ncdf(x){ // standart normal CDF
+  const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804*Math.exp(-x*x/2);
+  let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return x>0?1-p:p;
+}
+function ninv(p){ // Acklam ters normal
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+  b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+  c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+  d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const mean=a=>a.length?sum(a)/a.length:0;
+function sd(a){const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)**2))/Math.max(1,a.length-1));}
+function moments(a){const m=mean(a),n=a.length;let m2=0,m3=0,m4=0;for(const x of a){const d=x-m;m2+=d*d;m3+=d*d*d;m4+=d*d*d*d;}m2/=n;m3/=n;m4/=n;return{sk:m2>0?m3/m2**1.5:0,ku:m2>0?m4/(m2*m2):3};}
+const srBar=a=>{const s=sd(a);return s>0?mean(a)/s:0;};
+
+// ---------- indikatörler (hepsi yalnızca geçmişe bakar) ----------
+function sma(x,n){const o=new Array(x.length).fill(NaN);let s=0;for(let i=0;i<x.length;i++){s+=x[i];if(i>=n)s-=x[i-n];if(i>=n-1)o[i]=s/n;}return o;}
+function rstd(x,n){const o=new Array(x.length).fill(NaN);for(let i=n-1;i<x.length;i++){let m=0;for(let j=i-n+1;j<=i;j++)m+=x[j];m/=n;let v=0;for(let j=i-n+1;j<=i;j++)v+=(x[j]-m)**2;o[i]=Math.sqrt(v/(n-1));}return o;}
+function rsi(x,n){const o=new Array(x.length).fill(NaN);let g=0,l=0;for(let i=1;i<x.length;i++){const d=x[i]-x[i-1],up=Math.max(d,0),dn=Math.max(-d,0);if(i<=n){g+=up/n;l+=dn/n;if(i===n)o[i]=l===0?100:100-100/(1+g/l);}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n;o[i]=l===0?100:100-100/(1+g/l);}}return o;}
+
+// ---------- strateji aileleri: her biri bir "deneme" ----------
+// sinyal: +1 long, 0 nakit, -1 short — mumun KAPANIŞINDA belirlenir
+function buildStrategies(bpd){ // bpd = günlük mum sayısı
+  const S=[];
+  for(const days of [30,60,90,180,365]){
+    const L=days*bpd;
+    for(const ls of [true,false]){
+      S.push({id:`tsmom_${days}_${ls?'ls':'lf'}`,name:`Trend ${days}g ${ls?'L/S':'sadece L'}`,fam:'Trend',
+        fn:b=>{const c=b.c,o=new Array(c.length).fill(0);for(let i=L;i<c.length;i++){const r=c[i]/c[i-L]-1;o[i]=r>0?1:(ls?-1:0);}return o;}});
+    }
+  }
+  for(const [f,s] of [[10,50],[20,100],[50,200]]){
+    for(const ls of [true,false]){
+      S.push({id:`ma_${f}_${s}_${ls?'ls':'lf'}`,name:`HO kesişim ${f}/${s} ${ls?'L/S':'sadece L'}`,fam:'Trend',
+        fn:b=>{const a=sma(b.c,f),z=sma(b.c,s),o=new Array(b.c.length).fill(0);for(let i=0;i<o.length;i++){if(isNaN(z[i]))continue;o[i]=a[i]>z[i]?1:(ls?-1:0);}return o;}});
+    }
+  }
+  for(const n of [20,55,100]){
+    S.push({id:`donch_${n}`,name:`Kanal kırılımı ${n}`,fam:'Kırılım',
+      fn:b=>{const h=b.h,l=b.l,c=b.c,o=new Array(c.length).fill(0);let p=0;for(let i=n;i<c.length;i++){let hh=-Infinity,ll=Infinity;for(let j=i-n;j<i;j++){if(h[j]>hh)hh=h[j];if(l[j]<ll)ll=l[j];}if(c[i]>hh)p=1;else if(c[i]<ll)p=-1;o[i]=p;}return o;}});
+  }
+  for(const n of [20,50]){
+    S.push({id:`zrev_${n}`,name:`Ortalamaya dönüş z ${n}`,fam:'Dönüş',
+      fn:b=>{const c=b.c,m=sma(c,n),s=rstd(c,n),o=new Array(c.length).fill(0);let p=0;for(let i=0;i<c.length;i++){if(isNaN(m[i])||!(s[i]>0)){o[i]=0;continue;}const z=(c[i]-m[i])/s[i];if(p===0){if(z>2)p=-1;else if(z<-2)p=1;}else if(p===1&&z>=0)p=0;else if(p===-1&&z<=0)p=0;o[i]=p;}return o;}});
+  }
+  for(const [lo,hi] of [[30,70],[25,75]]){
+    S.push({id:`rsi_${lo}_${hi}`,name:`RSI dönüş ${lo}/${hi}`,fam:'Dönüş',
+      fn:b=>{const r=rsi(b.c,14),o=new Array(b.c.length).fill(0);let p=0;for(let i=0;i<o.length;i++){if(isNaN(r[i])){o[i]=0;continue;}if(p===0){if(r[i]<lo)p=1;else if(r[i]>hi)p=-1;}else if(p===1&&r[i]>50)p=0;else if(p===-1&&r[i]<50)p=0;o[i]=p;}return o;}});
+  }
+  return S;
+}
+
+// ---------- ortak backtester: kapanışta karar, SONRAKİ açılışta işlem ----------
+const FEE=10,SLIP=5; // baz puan, tek yön (Binance taker ~%0,1)
+function backtest(b,sig,costMult){
+  const n=b.o.length,cr=(FEE+SLIP)*costMult/1e4,ret=[],pos=[];
+  let prev=0,entries=0;
+  for(let t=1;t<n-1;t++){
+    const p=sig[t-1];           // dünkü kapanışta verilen karar
+    const r=b.o[t+1]/b.o[t]-1;  // bu açılıştan sonraki açılışa
+    const turn=Math.abs(p-prev);
+    if(p!==0&&p!==prev)entries++;
+    ret.push(p*r-turn*cr);pos.push(p);prev=p;
+  }
+  return{ret,pos,entries};
+}
+
+// ---------- veri ----------
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+const MAXBARS={'1d':4000,'4h':13000,'1h':26000};
+async function fetchKlines(sym,tf,onProg){
+  for(const host of HOSTS){
+    try{
+      let end=Date.now(),all=[];
+      while(all.length<MAXBARS[tf]){
+        const u=`${host}/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000&endTime=${end}`;
+        const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+        const k=await r.json();if(!k.length)break;
+        all=k.concat(all);end=k[0][0]-1;onProg(all.length);
+        if(k.length<1000)break;
+      }
+      // son (kapanmamış) mumu at
+      if(all.length&&all[all.length-1][6]>Date.now())all.pop();
+      const b={t:[],o:[],h:[],l:[],c:[]};
+      for(const x of all){b.t.push(x[0]);b.o.push(+x[1]);b.h.push(+x[2]);b.l.push(+x[3]);b.c.push(+x[4]);}
+      return b;
+    }catch(e){/* sıradaki sunucu */}
+  }
+  throw new Error('Binance verisi alınamadı');
+}
+const slice=(b,k)=>({t:b.t.slice(0,k),o:b.o.slice(0,k),h:b.h.slice(0,k),l:b.l.slice(0,k),c:b.c.slice(0,k)});
+
+// ---------- deneme sayacı (N) ----------
+const NKEY='strateji_kapilari_N';
+function loadN(){try{return new Set(JSON.parse(localStorage.getItem(NKEY)||'[]'));}catch(e){return new Set();}}
+function saveN(s){try{localStorage.setItem(NKEY,JSON.stringify([...s]));}catch(e){}}
+let triedSet=loadN();
+const $=id=>document.getElementById(id);
+$('nt').textContent=triedSet.size;
+$('rst').onclick=()=>{if(confirm('Deneme sayacı sıfırlansın mı? (Dürüst test için önerilmez)')){triedSet=new Set();saveN(triedSet);$('nt').textContent=0;}};
+
+// ---------- kapılar ----------
+const GATES=['Geleceği görme yok','≥100 işlem','Maliyet ×2','Görülmemiş veri','6 pencere','t > 3','DSR ≥ 0,95'];
+const FUNNEL_LBL=['Denenen','Geleceği görmeyen','≥100 işlem','Maliyet ×2 kârlı','Görülmemiş Sh≥0,5','5/6 pencere','t>3','DSR≥0,95'];
+
+function lookAheadOK(strat,b,full){
+  const n=b.c.length;
+  for(const f of [0.5,0.6,0.7,0.8,0.9]){
+    const k=Math.floor(n*f);const s=strat.fn(slice(b,k));
+    if(s[k-1]!==full[k-1])return false;
+  }
+  return true;
+}
+
+function evaluate(strats,b,bpy,N){
+  const res=[];
+  for(const s of strats){
+    const sig=s.fn(b);
+    const bt=backtest(b,sig,2);
+    const ret=bt.ret,n=ret.length,cut=Math.floor(n*0.7);
+    const ins=ret.slice(0,cut),oos=ret.slice(cut);
+    const ann=x=>srBar(x)*Math.sqrt(bpy);
+    const win=[];const w=Math.floor(n/6);for(let i=0;i<6;i++)win.push(sum(ret.slice(i*w,i===5?n:(i+1)*w))>0);
+    const years=n/bpy,SR=ann(ret);
+    res.push({s,sig,ret,
+      la:lookAheadOK(s,b,sig),
+      entries:bt.entries,
+      insRet:Math.exp(sum(ins.map(x=>Math.log(1+x))))-1,
+      oosSR:ann(oos),
+      winOK:win.filter(Boolean).length,win,
+      SR,t:SR*Math.sqrt(years),srb:srBar(ret)});
+  }
+  // DSR: "değersiz" (gerçek Sharpe=0) N stratejinin en şanslısı.
+  // Değersiz bir stratejinin mum başı Sharpe dağılımı ≈ 1/(T-1) varyanslı olur.
+  const Nn=Math.max(2,N),T0=res.length?res[0].ret.length:2;
+  const sr0=Math.sqrt(1/(T0-1))*((1-EG)*ninv(1-1/Nn)+EG*ninv(1-1/(Nn*Math.E)));
+  for(const r of res){
+    const {sk,ku}=moments(r.ret);const T=r.ret.length;
+    const den=1-sk*r.srb+(ku-1)/4*r.srb*r.srb;
+    r.dsr=den>0?ncdf((r.srb-sr0)*Math.sqrt(T-1)/Math.sqrt(den)):0;
+    const pass=[r.la,r.entries>=100,r.insRet>0,r.oosSR>=0.5,r.winOK>=5,r.t>3,r.dsr>=0.95];
+    r.pass=pass;r.failAt=pass.indexOf(false);// -1 = onay
+    r.vals=[r.la?'geçti':'kaldı',`${r.entries} giriş`,pct(r.insRet),`Sharpe ${r.oosSR.toFixed(2)}`,`${r.winOK}/6`,`t ${r.t.toFixed(2)}`,`DSR ${r.dsr.toFixed(2)}`];
+  }
+  return{res,sr0,N:Nn};
+}
+const pct=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
+
+// ---------- arayüz ----------
+function drawFunnel(res){
+  const counts=[res.length];
+  for(let g=0;g<7;g++)counts.push(res.filter(r=>r.failAt===-1||r.failAt>g).length);
+  const mx=Math.max(1,counts[0]);
+  $('fn').innerHTML=counts.map((c,i)=>`<span>${FUNNEL_LBL[i]}</span><span class="b"><i class="${i===7?'last':''}" style="width:${c?Math.max(3,Math.log(1+c)/Math.log(1+mx)*100):0}%"></i></span><span class="n">${c}</span>`).join('');
+}
+function spark(cv,ret){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=70;cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);
+  let e=0;const eq=[0];for(const r of ret){e+=Math.log(1+r);eq.push(e);}
+  const mn=Math.min(...eq),mxv=Math.max(...eq),sc=v=>H-4-(v-mn)/((mxv-mn)||1)*(H-8);
+  x.strokeStyle='#30363d';x.beginPath();x.moveTo(0,sc(0));x.lineTo(W,sc(0));x.stroke();
+  x.strokeStyle=e>=0?'#3fb950':'#f85149';x.lineWidth=1.5;x.beginPath();
+  const step=Math.max(1,Math.floor(eq.length/W));
+  for(let i=0;i<eq.length;i+=step){const px=i/(eq.length-1)*W;i?x.lineTo(px,sc(eq[i])):x.moveTo(px,sc(eq[i]));}
+  x.stroke();
+}
+function drawList(res){
+  const sorted=[...res].sort((a,b)=>(b.failAt===-1?99:b.failAt)-(a.failAt===-1?99:a.failAt)||b.SR-a.SR);
+  $('list').innerHTML=sorted.map((r,i)=>{
+    const ok=r.failAt===-1;
+    const dots=r.pass.map((p,g)=>(r.failAt!==-1&&g>r.failAt)?'⚪':(p?'🟢':'🔴')).join('');
+    const gates=GATES.map((g,k)=>{const sk=r.failAt!==-1&&k>r.failAt;return`<div class="g ${sk?'skip':''}"><span>${sk?'·':(r.pass[k]?'✅':'❌')}</span><span>${g}</span><span class="v">${r.vals[k]}</span></div>`;}).join('');
+    return`<div class="row" data-i="${i}"><div class="rh"><span class="nm">${r.s.name}</span><span class="tag ${ok?'ok':'no'}">${ok?'✅ ONAY':'❌ '+GATES[r.failAt]}</span></div><div class="dots">${dots}</div>
+    <div class="det"><canvas></canvas><div class="ref">Tüm dönem, maliyet ×2 · yıllık Sharpe <b>${r.SR.toFixed(2)}</b> · aile: ${r.s.fam}</div>${gates}</div></div>`;
+  }).join('')||'<div class="empty">Sonuç yok.</div>';
+  $('list').querySelectorAll('.row').forEach(el=>el.onclick=()=>{el.classList.toggle('open');if(el.classList.contains('open'))spark(el.querySelector('canvas'),sorted[+el.dataset.i].ret);});
+}
+
+$('go').onclick=async()=>{
+  const sym=$('sym').value,tf=$('tf').value,btn=$('go');
+  btn.disabled=true;$('st').textContent='Binance verisi indiriliyor…';
+  try{
+    const b=await fetchKlines(sym,tf,n=>$('st').textContent=`Binance verisi indiriliyor… ${n} mum`);
+    if(b.c.length<500)throw new Error('Yeterli veri yok');
+    const bpd={'1d':1,'4h':6,'1h':24}[tf],bpy=365*bpd;
+    const strats=buildStrategies(bpd);
+    strats.forEach(s=>triedSet.add(`${sym}|${tf}|${s.id}`));saveN(triedSet);$('nt').textContent=triedSet.size;
+    $('st').textContent='Kapılar çalışıyor…';await new Promise(r=>setTimeout(r,30));
+    const {res,sr0,N}=evaluate(strats,b,bpy,triedSet.size);
+    // al-tut referansı (deneme sayılmaz)
+    const bh=backtest(b,new Array(b.c.length).fill(1),1).ret,yrs=bh.length/bpy,bhSR=srBar(bh)*Math.sqrt(bpy);
+    $('refc').style.display='';
+    $('ref').innerHTML=`Referans · ${sym.replace('USDT','')} al-tut: yıllık Sharpe <b>${bhSR.toFixed(2)}</b>, t <b>${(bhSR*Math.sqrt(yrs)).toFixed(2)}</b> · ${yrs.toFixed(1)} yıl veri<br>Eşik: N=${N} değersiz stratejinin en şanslısı mum başı Sharpe ≈ ${sr0.toFixed(4)}`;
+    const d=x=>new Date(x).toLocaleDateString('tr-TR');
+    const ok=res.filter(r=>r.failAt===-1).length;
+    $('st').textContent=`${d(b.t[0])} – ${d(b.t[b.t.length-1])} · ${b.c.length} mum · ${ok} onay / ${res.length}`;
+    drawFunnel(res);drawList(res);
+  }catch(e){$('st').textContent='Hata: '+e.message+'. İnternet bağlantını kontrol edip tekrar dene.';}
+  btn.disabled=false;
+};
+drawFunnel([]);
+</script>
+</body>
+</html>
